@@ -1,0 +1,42 @@
+services:
+  # MLflow UI + Tracking/Registry (sqlite backend)
+  mlflow:
+    build: .
+    command: mlflow ui --backend-store-uri sqlite:////app/mlflow.db --host 0.0.0.0 --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  # Flask API с A/B роутингом
+  app:
+    build: .
+    command: python app.py
+    ports:
+      - "5001:5001"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  # Airflow (демо DAG переобучения). Запуск: docker compose --profile airflow up airflow
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    profiles: ["airflow"]
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: admin
+      PROJECT_DIR: /opt/airflow/project
+      CURRENT_DATA: data/current_drifted.csv
+      TRAIN_DATA: data/current_drifted.csv
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/project
+    command: airflow standalone

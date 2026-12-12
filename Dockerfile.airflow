@@ -1,0 +1,18 @@
+# Airflow-образ с зависимостями проекта (pandas/scipy/pycaret/mlflow).
+# Flask и requests не нужны внутри DAG-задач, поэтому ставим из
+# requirements-airflow.txt, а constraints Airflow удерживают версии
+# совместимыми с самим Airflow.
+FROM apache/airflow:2.10.3-python3.11
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+# В mlflow.db артефакты записаны с абсолютным путём /app (так смонтирован
+# проект в app-контейнере). Симлинк /app -> /opt/airflow/project, чтобы
+# DAG-задачи писали артефакты в тот же каталог.
+RUN ln -sfn /opt/airflow/project /app && mkdir -p /opt/airflow/project
+COPY requirements-airflow.txt /tmp/requirements-airflow.txt
+USER airflow
+# Без constraints-файла: он пинает pyarrow==16, несовместимый с mlflow 2.12.
+# Вместо этого защитные пины: sqlalchemy<2.0 и flask<2.3 — их версии нужны самому Airflow.
+RUN pip install --no-cache-dir -r /tmp/requirements-airflow.txt

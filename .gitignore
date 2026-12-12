@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+mlflow.db
+mlruns/
+data/
+models/*.pkl
+logs/*.csv
+logs/*.txt
+logs.log
